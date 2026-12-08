@@ -1,5 +1,5 @@
 {
-  "name": "my-app",
+  "name": "langfuse",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,8 +7,11 @@
     "build": "acdev build",
     "check": "acdev check"
   },
+  "dependencies": {
+    "tar": "^7.5.19"
+  },
   "devDependencies": {
-    "@acde/api": "https://pkgs.dopame.ai/acdev/0.1.3/acde-api-0.1.3.tar.gz"
+    "@acde/api": "file:./.acde-sdk"
   },
   "packageManager": "bun@1.4.5"
 }
