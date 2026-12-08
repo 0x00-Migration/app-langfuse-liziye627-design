@@ -1,7 +1,7 @@
 # Langfuse core acceptance
 
 Date: 2026-12-07  
-Runtime: Linux x86_64, acdev 1.2.3-ces.2 contract level 1  
+Runtime: Linux x86_64, acdev 1.2.3-ces.7 contract level 1
 Upstream: `langfuse/langfuse@548b3c5955bd5bceba6543a7fde40986b5d1fa67` (v4.94.0)
 
 ## Setup and persistence
