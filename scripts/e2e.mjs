@@ -33,6 +33,13 @@ assert.equal(health.status, 200);
 assert.equal(health.json.ready, true);
 pass('runtime ready');
 
+const startup = await request('/api/dopame/status');
+assert.equal(startup.status, 200);
+assert.equal(startup.json.ready, true);
+assert.ok(startup.json.phases.some((phase) => phase.name === 'extract-bundle'));
+assert.ok(startup.json.phases.some((phase) => phase.name === 'database-template'));
+pass('startup phases');
+
 const testPage = await request('/__test');
 assert.equal(testPage.status, 200);
 assert.match(testPage.text, /Send trace/);

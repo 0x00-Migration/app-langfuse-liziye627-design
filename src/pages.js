@@ -32,8 +32,8 @@ export function testPage() {
 }
 
 export function statusPage() {
-  return pageShell('Langfuse runtime status', `<section><div class="row"><button id="refresh">Refresh</button><a href="/__logs">Raw logs</a></div><h2>Health</h2><pre id="health">Loading…</pre><h2>Demo account</h2><pre id="account">Loading…</pre><h2>Recent logs</h2><pre id="logs">Loading…</pre></section><p><a href="/">Back to Langfuse</a> · <a href="/__test">Test trace</a></p>
-  <script>async function refresh(){for(const [id,url] of [['health','/api/dopame/health'],['account','/__lf/account'],['logs','/__logs']]){try{const r=await fetch(url,{cache:'no-store'});document.getElementById(id).textContent=await r.text()}catch(e){document.getElementById(id).textContent=e.message}}}document.getElementById('refresh').onclick=refresh;refresh();setInterval(refresh,3000);</script>`);
+  return pageShell('Langfuse runtime status', `<section><div class="row"><button id="refresh">Refresh</button><a href="/__logs">Raw logs</a></div><h2>Startup phases</h2><pre id="phases">Loading…</pre><h2>Health</h2><pre id="health">Loading…</pre><h2>Demo account</h2><pre id="account">Loading…</pre><h2>Recent logs</h2><pre id="logs">Loading…</pre></section><p><a href="/">Back to Langfuse</a> · <a href="/__test">Test trace</a></p>
+  <script>async function refresh(){for(const [id,url] of [['phases','/api/dopame/status'],['health','/api/dopame/health'],['account','/__lf/account'],['logs','/__logs']]){try{const r=await fetch(url,{cache:'no-store'});document.getElementById(id).textContent=await r.text()}catch(e){document.getElementById(id).textContent=e.message}}}document.getElementById('refresh').onclick=refresh;refresh();setInterval(refresh,3000);</script>`);
 }
 
 export function toolbarScript() {

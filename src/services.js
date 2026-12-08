@@ -2,6 +2,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { run, spawnLogged, stopChild, waitForExit, waitForHttp, waitForPort } from './process.js';
 import { appendLog } from './logs.js';
+import { beginPhase, endPhase } from './status.js';
 
 function libraryPath(bundleDir, ...dirs) {
   return [path.join(bundleDir, ...dirs), process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
@@ -95,7 +96,7 @@ async function startClickHouse(bundleDir, dataDir, httpPort, tcpPort, secrets) {
 function appEnvironment(bundleDir, dataDir, secrets, ports) {
   const databaseUrl = `postgresql://postgres@127.0.0.1:${ports.postgres}/postgres`;
   const minioEndpoint = `http://127.0.0.1:${ports.minio}`;
-  return {
+  const env = {
     ...process.env,
     PATH: [path.join(bundleDir, 'tools'), path.join(bundleDir, 'node', 'bin'), process.env.PATH].filter(Boolean).join(path.delimiter),
     LD_LIBRARY_PATH: [path.join(bundleDir, 'postgres', 'lib'), path.join(bundleDir, 'redis', 'lib'), process.env.LD_LIBRARY_PATH].filter(Boolean).join(':'),
@@ -149,6 +150,12 @@ function appEnvironment(bundleDir, dataDir, secrets, ports) {
     PORT: String(ports.web),
     HOSTNAME: '127.0.0.1',
   };
+  if (process.env.LANGFUSE_TEMPLATE_BUILD === '1') {
+    for (const key of Object.keys(env)) {
+      if (key.startsWith('LANGFUSE_INIT_')) delete env[key];
+    }
+  }
+  return env;
 }
 
 function supervise(state, key, label, spawn, isStopping) {
@@ -171,25 +178,73 @@ function supervise(state, key, label, spawn, isStopping) {
   launch();
 }
 
+async function applyDatabaseTemplate(bundleDir, dataDir) {
+  const templateDir = path.join(bundleDir, 'templates');
+  const versionFile = path.join(templateDir, 'VERSION');
+  if (!await fs.access(versionFile).then(() => true, () => false)) return { skipMigrations: false, version: null };
+  const version = (await fs.readFile(versionFile, 'utf8')).trim();
+  const marker = path.join(dataDir, '.template-version');
+  const current = await fs.readFile(marker, 'utf8').then((value) => value.trim(), () => null);
+  const pgData = path.join(dataDir, 'postgres-data');
+  const chData = path.join(dataDir, 'clickhouse-data');
+  let copied = false;
+  if (!await fs.access(path.join(pgData, 'PG_VERSION')).then(() => true, () => false)) {
+    await run('cp', ['-a', path.join(templateDir, 'postgres-data'), pgData]);
+    await fs.chmod(pgData, 0o700);
+    copied = true;
+  }
+  if (!await fs.access(chData).then(() => true, () => false)) {
+    await run('cp', ['-a', path.join(templateDir, 'clickhouse-data'), chData]);
+    copied = true;
+  }
+  if (copied || current === version) {
+    await fs.writeFile(marker, `${version}\n`);
+    return { skipMigrations: true, version };
+  }
+  return { skipMigrations: false, version };
+}
+
 export async function startServices(bundleDir, dataDir, secrets, ports) {
+  beginPhase('database-template');
+  const template = await applyDatabaseTemplate(bundleDir, dataDir);
+  endPhase();
+  beginPhase('postgres');
   const postgres = await startPostgres(bundleDir, dataDir, ports.postgres);
+  endPhase();
+  beginPhase('redis');
   const redis = await startRedis(bundleDir, dataDir, ports.redis);
+  endPhase();
+  beginPhase('minio');
   const minio = await startMinio(bundleDir, dataDir, ports.minio, ports.minioConsole, secrets);
+  endPhase();
+  beginPhase('clickhouse');
   const clickhouse = await startClickHouse(bundleDir, dataDir, ports.clickhouseHttp, ports.clickhouseTcp, secrets);
+  endPhase();
   const env = appEnvironment(bundleDir, dataDir, secrets, ports);
-  const state = { postgres, redis, minio, clickhouse, stopping: false };
+  if (template.skipMigrations) {
+    env.LANGFUSE_AUTO_POSTGRES_MIGRATION_DISABLED = 'true';
+    env.LANGFUSE_AUTO_CLICKHOUSE_MIGRATION_DISABLED = 'true';
+  }
+  const state = { postgres, redis, minio, clickhouse, stopping: false, templateVersion: template.version };
+  beginPhase(template.skipMigrations ? 'web-start' : 'web-migrations');
   supervise(state, 'web', 'web', () => spawnLogged('sh', ['web/entrypoint.sh', 'node', 'web/server.js'], {
     source: 'web',
     cwd: path.join(bundleDir, 'web'),
     env,
   }), () => state.stopping);
   await waitForHttp(`http://127.0.0.1:${ports.web}/auth/sign-in`);
+  endPhase();
+  if (!template.skipMigrations && template.version) {
+    await fs.writeFile(path.join(dataDir, '.template-version'), `${template.version}\n`);
+  }
+  beginPhase('worker');
   supervise(state, 'worker', 'worker', () => spawnLogged(path.join(bundleDir, 'node', 'bin', 'node'), ['worker/dist/index.js'], {
     source: 'worker',
     cwd: bundleDir,
     env: { ...env, PORT: String(ports.worker) },
   }), () => state.stopping);
   await waitForPort(ports.worker);
+  endPhase();
   return state;
 }
 

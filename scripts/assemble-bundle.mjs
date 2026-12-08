@@ -21,7 +21,7 @@ await tar.c({
   file: archive,
   gzip: true,
   portable: true,
-  filter: (file) => !file.endsWith('.map'),
+  filter: (file) => !file.endsWith('.map') || file.startsWith('./templates/') || file.startsWith('templates/'),
 }, ['.']);
 const entries = (await fs.readdir(assets)).filter((name) => name.startsWith('langfuse-bundle.tar.gz.part'));
 await Promise.all(entries.map((name) => fs.rm(path.join(assets, name), { force: true })));

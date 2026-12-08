@@ -12,6 +12,7 @@ The upstream application is packaged from the official v4.94.0 images without re
 
 - `server.js` starts the local runtime, exposes `/api/dopame/health`, and proxies application traffic.
 - `src/assets.js` extracts the bundled application and services into `ACDE_APP_DATA` and creates per-installation secrets.
+- Pre-migrated PostgreSQL and ClickHouse templates are copied on first start, so a fresh install skips the full migration chain; version mismatches automatically run migrations.
 - `src/services.js` starts PostgreSQL, Redis, MinIO and ClickHouse, runs the upstream migrations through `web/entrypoint.sh`, then starts and supervises the Langfuse web and worker processes.
 - `src/proxy.js` forwards requests, responses, cookies, redirects and streaming bodies, and injects the Dopame helper toolbar into HTML pages.
 - `src/pages.js` adds a built-in trace test page, runtime status page, log view and helper toolbar.
@@ -61,7 +62,7 @@ Full evidence is in `docs/core-acceptance.md` and `docs/images/`.
 ## New features
 
 - **Built-in test page:** send a trace with the Demo project keys and see the raw API result without opening developer tools.
-- **Runtime status and logs:** inspect readiness, the generated Demo account and recent service logs from inside the app.
+- **Runtime status and logs:** inspect startup phases with per-phase timing, readiness, the generated Demo account and recent service logs from inside the app.
 - **Process supervision:** web and worker restart automatically after unexpected exits, with backoff and a three-attempt limit.
 - **Default Demo project:** first start creates a local administrator and project so acceptance can begin immediately.
 

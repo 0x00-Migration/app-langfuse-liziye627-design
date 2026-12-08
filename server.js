@@ -3,6 +3,7 @@ import { startRuntime, stopRuntime } from './src/runtime.js';
 import { logsText } from './src/logs.js';
 import { statusPage, testPage, toolbarScript } from './src/pages.js';
 import { runAction } from './src/actions.js';
+import { getStartupStatus } from './src/status.js';
 
 let runtime = null;
 let runtimeError = null;
@@ -49,6 +50,7 @@ export default {
       if (!body || typeof body.name !== 'string') return Response.json({ error: { code: 'bad_args', message: 'name is required' } }, { status: 400 });
       return Response.json(await runAction(body.name, body.args || {}, runtime), { headers: { 'cache-control': 'no-store' } });
     }
+    if (url.pathname === '/api/dopame/status') return Response.json(getStartupStatus(), { headers: { 'cache-control': 'no-store' } });
     if (url.pathname === '/api/dopame/health') {
       if (runtimeError) return Response.json({ ready: false, error: runtimeError }, { status: 503 });
       if (runtime) return Response.json({

@@ -55,6 +55,9 @@ The runtime sets `LANGFUSE_MIGRATION_V4_WRITE_MODE=dual` so the v4 migration UI 
 - Killing the web process caused the supervisor to restart it; `/auth/sign-in` returned HTTP 200 again without restarting the backend.
 - Nine manager actions were exercised through `/__lf/action`; trace ingestion, prompt v1/v2, dataset item and score all returned `ok:true`.
 - `scripts/e2e.mjs` completed 10/10 checks against the running container.
+- Pre-migrated PostgreSQL/ClickHouse template `4.94.0` was used on a fresh data directory; first start skipped migrations and E2E passed.
+- Changing `.template-version` to `0.0.0` triggered `web-migrations` on the next start and restored the marker to `4.94.0`.
+- `/api/dopame/status` reported all startup phases and per-phase timing; E2E passed 11/11 checks.
 - Built-in test page: `docs/images/langfuse-test-page.png`
 - Runtime status page: `docs/images/langfuse-status-page.png`
 
