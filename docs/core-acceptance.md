@@ -48,6 +48,16 @@ The runtime sets `LANGFUSE_MIGRATION_V4_WRITE_MODE=dual` so the v4 migration UI 
 - Dataset item: `docs/images/langfuse-dataset.png`
 - Trace score: `docs/images/langfuse-score.png`
 
+## Enhanced acceptance
+
+- Built-in `/__test`, `/__status`, `/__logs` and `/__toolbar.js` returned HTTP 200; the toolbar was injected into the Langfuse sign-in page.
+- Default `admin@langfuse.local` account and `Demo` project were created automatically; browser login succeeded and the Demo project was visible.
+- Killing the web process caused the supervisor to restart it; `/auth/sign-in` returned HTTP 200 again without restarting the backend.
+- Nine manager actions were exercised through `/__lf/action`; trace ingestion, prompt v1/v2, dataset item and score all returned `ok:true`.
+- `scripts/e2e.mjs` completed 10/10 checks against the running container.
+- Built-in test page: `docs/images/langfuse-test-page.png`
+- Runtime status page: `docs/images/langfuse-status-page.png`
+
 ## Known limitations
 
 - Email delivery and the optional AI gateway are not configured because they are outside the core feature checklist.

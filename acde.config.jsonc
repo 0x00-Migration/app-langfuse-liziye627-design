@@ -17,6 +17,17 @@
     "port": 3000,
     "files": ["assets"]
   },
+  "actions": [
+    { "name": "get_status", "description": "Return Langfuse readiness and local service ports.", "inputSchema": { "type": "object", "properties": {} }, "outputSchema": { "type": "object", "properties": { "ready": { "type": "boolean" }, "projectId": { "type": "string" } } }, "annotations": { "readOnly": true } },
+    { "name": "get_project_keys", "description": "Return the local Demo project public and secret API keys.", "inputSchema": { "type": "object", "properties": {} }, "outputSchema": { "type": "object", "properties": { "publicKey": { "type": "string" }, "secretKey": { "type": "string" } } }, "annotations": { "readOnly": true } },
+    { "name": "ingest_test_trace", "description": "Send a test trace through the public ingestion API and wait until it is queryable.", "inputSchema": { "type": "object", "properties": { "name": { "type": "string" }, "input": { "type": "string" }, "output": { "type": "string" } } }, "outputSchema": { "type": "object", "properties": { "traceId": { "type": "string" }, "indexed": { "type": "boolean" } } }, "annotations": { "readOnly": true, "longRunning": true } },
+    { "name": "list_traces", "description": "List recent traces in the Demo project.", "inputSchema": { "type": "object", "properties": { "limit": { "type": "number" } } }, "outputSchema": { "type": "object", "properties": {} }, "annotations": { "readOnly": true } },
+    { "name": "create_prompt_version", "description": "Create a prompt or publish a new prompt version.", "inputSchema": { "type": "object", "properties": { "name": { "type": "string" }, "prompt": { "type": "string" }, "labels": { "type": "array", "items": { "type": "string" } } }, "required": ["name", "prompt"] }, "outputSchema": { "type": "object", "properties": {} }, "annotations": { "destructive": false } },
+    { "name": "create_dataset", "description": "Create or retrieve a dataset in the Demo project.", "inputSchema": { "type": "object", "properties": { "name": { "type": "string" }, "description": { "type": "string" } }, "required": ["name"] }, "outputSchema": { "type": "object", "properties": {} }, "annotations": { "destructive": false } },
+    { "name": "create_dataset_item", "description": "Add an item to an existing dataset.", "inputSchema": { "type": "object", "properties": { "datasetName": { "type": "string" }, "input": {}, "expectedOutput": {} }, "required": ["datasetName"] }, "outputSchema": { "type": "object", "properties": {} }, "annotations": { "destructive": false } },
+    { "name": "score_trace", "description": "Add a numeric score to a trace.", "inputSchema": { "type": "object", "properties": { "traceId": { "type": "string" }, "name": { "type": "string" }, "value": { "type": "number" }, "comment": { "type": "string" } }, "required": ["traceId", "name", "value"] }, "outputSchema": { "type": "object", "properties": {} }, "annotations": { "destructive": false } },
+    { "name": "open_test_page", "description": "Open the built-in trace test page.", "inputSchema": { "type": "object", "properties": {} }, "outputSchema": { "type": "object", "properties": { "opened": { "type": "boolean" } } }, "annotations": { "readOnly": true } }
+  ],
   "optional": [],
   "services": [],
   "requests": [],

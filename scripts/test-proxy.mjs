@@ -14,6 +14,11 @@ const upstream = http.createServer((request, response) => {
     response.end('ok');
     return;
   }
+  if (request.url === '/html') {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end('<html><body>hello</body></html>');
+    return;
+  }
   const chunks = [];
   request.on('data', (chunk) => chunks.push(chunk));
   request.on('end', () => {
@@ -92,6 +97,9 @@ try {
 
   const cookie = await proxyRequest(new Request('http://acde.local/cookie'), port);
   assert.equal(cookie.headers.get('set-cookie'), 'session=abc; Path=/; HttpOnly');
+
+  const html = await proxyRequest(new Request('http://acde.local/html'), port);
+  assert.match(await html.text(), /<script src="\/__toolbar\.js"><\/script>/);
   console.log('proxy tests passed');
 } finally {
   upstream.close();

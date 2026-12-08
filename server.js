@@ -1,5 +1,8 @@
 import { proxyRequest } from './src/proxy.js';
 import { startRuntime, stopRuntime } from './src/runtime.js';
+import { logsText } from './src/logs.js';
+import { statusPage, testPage, toolbarScript } from './src/pages.js';
+import { runAction } from './src/actions.js';
 
 let runtime = null;
 let runtimeError = null;
@@ -31,9 +34,36 @@ function bootPage(message) {
 export default {
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/__test') return new Response(testPage(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    if (url.pathname === '/__status') return new Response(statusPage(), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+    if (url.pathname === '/__logs') return new Response(logsText(), { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+    if (url.pathname === '/__toolbar.js') return new Response(toolbarScript(), { headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-store' } });
+    if (url.pathname === '/__lf/keys') return runtime?.demoKeys
+      ? Response.json(runtime.demoKeys, { headers: { 'cache-control': 'no-store' } })
+      : Response.json({ error: 'Langfuse is starting' }, { status: 503 });
+    if (url.pathname === '/__lf/account') return runtime?.admin
+      ? Response.json(runtime.admin, { headers: { 'cache-control': 'no-store' } })
+      : Response.json({ error: 'Langfuse is starting' }, { status: 503 });
+    if (url.pathname === '/__lf/action' && request.method === 'POST') {
+      const body = await request.json().catch(() => null);
+      if (!body || typeof body.name !== 'string') return Response.json({ error: { code: 'bad_args', message: 'name is required' } }, { status: 400 });
+      return Response.json(await runAction(body.name, body.args || {}, runtime), { headers: { 'cache-control': 'no-store' } });
+    }
     if (url.pathname === '/api/dopame/health') {
       if (runtimeError) return Response.json({ ready: false, error: runtimeError }, { status: 503 });
-      if (runtime) return Response.json({ ready: true, ports: runtime });
+      if (runtime) return Response.json({
+        ready: true,
+        ports: {
+          postgres: runtime.postgres,
+          redis: runtime.redis,
+          minio: runtime.minio,
+          minioConsole: runtime.minioConsole,
+          clickhouseHttp: runtime.clickHouseHttp,
+          clickhouseTcp: runtime.clickHouseTcp,
+          web: runtime.web,
+          worker: runtime.worker,
+        },
+      });
       return Response.json({ ready: false, status: 'starting' });
     }
     if (!runtime) {

@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
 import net from 'node:net';
+import { appendLog } from './logs.js';
 
 export function run(command, args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], ...options });
-    child.stdout?.on('data', (chunk) => process.stdout.write(chunk));
-    child.stderr?.on('data', (chunk) => process.stderr.write(chunk));
+    child.stdout?.on('data', (chunk) => { appendLog(command, chunk); process.stdout.write(chunk); });
+    child.stderr?.on('data', (chunk) => { appendLog(command, chunk); process.stderr.write(chunk); });
     child.on('error', reject);
     child.on('exit', (code, signal) => {
       if (code === 0) resolve();
@@ -20,8 +21,9 @@ export function spawnLogged(command, args, options = {}) {
     detached: true,
     ...options,
   });
-  child.stdout?.on('data', (chunk) => process.stdout.write(chunk));
-  child.stderr?.on('data', (chunk) => process.stderr.write(chunk));
+  const source = options.source || command;
+  child.stdout?.on('data', (chunk) => { appendLog(source, chunk); process.stdout.write(chunk); });
+  child.stderr?.on('data', (chunk) => { appendLog(source, chunk); process.stderr.write(chunk); });
   return child;
 }
 

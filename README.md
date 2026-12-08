@@ -12,8 +12,10 @@ The upstream application is packaged from the official v4.94.0 images without re
 
 - `server.js` starts the local runtime, exposes `/api/dopame/health`, and proxies application traffic.
 - `src/assets.js` extracts the bundled application and services into `ACDE_APP_DATA` and creates per-installation secrets.
-- `src/services.js` starts PostgreSQL, Redis, MinIO and ClickHouse, runs the upstream migrations through `web/entrypoint.sh`, then starts the Langfuse web and worker processes.
-- `src/proxy.js` forwards requests, responses, cookies, redirects and streaming bodies.
+- `src/services.js` starts PostgreSQL, Redis, MinIO and ClickHouse, runs the upstream migrations through `web/entrypoint.sh`, then starts and supervises the Langfuse web and worker processes.
+- `src/proxy.js` forwards requests, responses, cookies, redirects and streaming bodies, and injects the Dopame helper toolbar into HTML pages.
+- `src/pages.js` adds a built-in trace test page, runtime status page, log view and helper toolbar.
+- `src/actions.js` implements the manager-callable Langfuse actions.
 - The app origin and NextAuth URL are `http://acde.local`.
 - `LANGFUSE_MIGRATION_V4_WRITE_MODE=dual` keeps the v4 migration UI and legacy ingestion test path available.
 - The bundled Prisma query engine is selected explicitly because the official image generates the RHEL OpenSSL 3 target.
@@ -35,6 +37,8 @@ None. The app does not require an external database, object store, LLM provider 
 
 All mutable data is under `ACDE_APP_DATA`: PostgreSQL, ClickHouse, Redis, MinIO, extracted runtimes and per-installation secrets.
 
+On first start the app creates `admin@langfuse.local` and a `Demo` project. The generated password and project keys are available from the built-in **Runtime status** page, so no terminal setup is required.
+
 ## Checking the core features
 
 1. **Sign up, create a project and get its keys**
@@ -42,7 +46,8 @@ All mutable data is under `ACDE_APP_DATA`: PostgreSQL, ClickHouse, Redis, MinIO,
    - Open the project settings and copy the public and secret API keys.
    - Expected: both keys are displayed for the new project.
 2. **Send a trace from the test page; it shows up**
-   - Open the project tracing/test page, send a sample trace, then open the traces list.
+   - Click the floating **Dopame → Test trace** button, load the Demo project keys, then click **Send trace**.
+   - Open **Tracing** and refresh.
    - Expected: the new trace appears with its input and output.
 3. **Create a prompt and publish a second version**
    - Open **Prompts**, create a prompt, then create a second version and publish it.
@@ -55,12 +60,15 @@ Full evidence is in `docs/core-acceptance.md` and `docs/images/`.
 
 ## New features
 
-None. This submission focuses on a complete, persistent migration of the required core features.
+- **Built-in test page:** send a trace with the Demo project keys and see the raw API result without opening developer tools.
+- **Runtime status and logs:** inspect readiness, the generated Demo account and recent service logs from inside the app.
+- **Process supervision:** web and worker restart automatically after unexpected exits, with backoff and a three-attempt limit.
+- **Default Demo project:** first start creates a local administrator and project so acceptance can begin immediately.
 
 ## Manager AI
 
-- **Operable:** the upstream UI uses named form fields, buttons, links, tables and dialogs.
-- **Callable:** no `acde:actions` functions are declared in this submission.
+- **Operable:** the upstream UI uses named form fields, buttons, links, tables and dialogs; the helper pages use native forms and status regions.
+- **Callable:** `get_status`, `get_project_keys`, `ingest_test_trace`, `list_traces`, `create_prompt_version`, `create_dataset`, `create_dataset_item`, `score_trace` and `open_test_page`.
 
 ## AI tools
 
@@ -71,8 +79,16 @@ None. This submission focuses on a complete, persistent migration of the require
 Validated with acdev `1.2.3-ces.7`.
 
 ```bash
+node scripts/guard-deps.mjs
+node scripts/test-proxy.mjs
 acdev check --platform linux
 acdev build
 ```
 
-The package targets Linux x86_64. Email delivery and the optional AI gateway are not configured because they are outside the core feature checklist.
+Against a running instance:
+
+```bash
+BASE_URL=http://127.0.0.1:3000 node scripts/e2e.mjs
+```
+
+The package targets Linux x86_64. Email delivery and the optional AI gateway are not configured because they are outside the core feature checklist. Third-party versions and licenses are listed in `THIRD_PARTY_NOTICES.md`.

@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { run, spawnLogged, stopChild, waitForExit, waitForHttp, waitForPort } from './process.js';
+import { appendLog } from './logs.js';
 
 function libraryPath(bundleDir, ...dirs) {
   return [path.join(bundleDir, ...dirs), process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
@@ -33,7 +34,7 @@ async function startRedis(bundleDir, dataDir, port) {
   const child = spawnLogged(path.join(root, 'redis-server'), [
     '--bind', '127.0.0.1', '--port', String(port), '--dir', redisData,
     '--save', '', '--appendonly', 'no',
-  ], { env: { ...process.env, LD_LIBRARY_PATH: libraryPath(bundleDir, 'redis', 'lib') } });
+  ], { source: 'redis', env: { ...process.env, LD_LIBRARY_PATH: libraryPath(bundleDir, 'redis', 'lib') } });
   await waitForPort(port);
   return child;
 }
@@ -45,7 +46,7 @@ async function startMinio(bundleDir, dataDir, apiPort, consolePort, secrets) {
   const child = spawnLogged(path.join(root, 'minio'), [
     'server', '--address', `127.0.0.1:${apiPort}`,
     '--console-address', `127.0.0.1:${consolePort}`, minioData,
-  ], { env: { ...process.env, MINIO_ROOT_USER: 'minio', MINIO_ROOT_PASSWORD: secrets.minioSecret } });
+  ], { source: 'minio', env: { ...process.env, MINIO_ROOT_USER: 'minio', MINIO_ROOT_PASSWORD: secrets.minioSecret } });
   await waitForHttp(`http://127.0.0.1:${apiPort}/minio/health/live`);
   return child;
 }
@@ -86,7 +87,7 @@ async function startClickHouse(bundleDir, dataDir, httpPort, tcpPort, secrets) {
   const configDir = await writeClickHouseConfig(bundleDir, dataDir, httpPort, tcpPort, secrets);
   const child = spawnLogged(path.join(bundleDir, 'clickhouse', 'clickhouse'), [
     'server', '--config-file', path.join(configDir, 'config.xml'),
-  ]);
+  ], { source: 'clickhouse' });
   await waitForHttp(`http://127.0.0.1:${httpPort}/ping`);
   return child;
 }
@@ -107,6 +108,15 @@ function appEnvironment(bundleDir, dataDir, secrets, ports) {
     OTEL_SDK_DISABLED: 'true',
     NEXTAUTH_URL: 'http://acde.local',
     NEXTAUTH_SECRET: secrets.nextauthSecret,
+    LANGFUSE_INIT_ORG_ID: 'org-dopame-local',
+    LANGFUSE_INIT_ORG_NAME: 'Dopame Org',
+    LANGFUSE_INIT_PROJECT_ID: 'proj-dopame-local',
+    LANGFUSE_INIT_PROJECT_NAME: 'Demo',
+    LANGFUSE_INIT_PROJECT_PUBLIC_KEY: secrets.demoPublicKey,
+    LANGFUSE_INIT_PROJECT_SECRET_KEY: secrets.demoSecretKey,
+    LANGFUSE_INIT_USER_EMAIL: secrets.adminEmail,
+    LANGFUSE_INIT_USER_NAME: 'Admin',
+    LANGFUSE_INIT_USER_PASSWORD: secrets.adminPassword,
     SALT: secrets.salt,
     ENCRYPTION_KEY: secrets.encryptionKey,
     PRISMA_QUERY_ENGINE_LIBRARY: path.join(bundleDir, 'prisma-cli', 'prisma', 'node_modules', '@prisma', 'engines', 'libquery_engine-rhel-openssl-3.0.x.so.node'),
@@ -141,24 +151,51 @@ function appEnvironment(bundleDir, dataDir, secrets, ports) {
   };
 }
 
+function supervise(state, key, label, spawn, isStopping) {
+  let attempts = 0;
+  const launch = () => {
+    if (isStopping()) return;
+    const child = spawn();
+    state[key] = child;
+    child.on('exit', (code, signal) => {
+      if (isStopping()) return;
+      if (attempts >= 3) {
+        appendLog(label, `exited (${code ?? signal}); automatic restart limit reached`);
+        return;
+      }
+      const delay = [1500, 3000, 4500][attempts++];
+      appendLog(label, `exited (${code ?? signal}); restarting in ${delay}ms`);
+      setTimeout(launch, delay);
+    });
+  };
+  launch();
+}
+
 export async function startServices(bundleDir, dataDir, secrets, ports) {
   const postgres = await startPostgres(bundleDir, dataDir, ports.postgres);
   const redis = await startRedis(bundleDir, dataDir, ports.redis);
   const minio = await startMinio(bundleDir, dataDir, ports.minio, ports.minioConsole, secrets);
   const clickhouse = await startClickHouse(bundleDir, dataDir, ports.clickhouseHttp, ports.clickhouseTcp, secrets);
   const env = appEnvironment(bundleDir, dataDir, secrets, ports);
-  const web = spawnLogged('sh', ['web/entrypoint.sh', 'node', 'web/server.js'], { cwd: path.join(bundleDir, 'web'), env });
+  const state = { postgres, redis, minio, clickhouse, stopping: false };
+  supervise(state, 'web', 'web', () => spawnLogged('sh', ['web/entrypoint.sh', 'node', 'web/server.js'], {
+    source: 'web',
+    cwd: path.join(bundleDir, 'web'),
+    env,
+  }), () => state.stopping);
   await waitForHttp(`http://127.0.0.1:${ports.web}/auth/sign-in`);
-  const worker = spawnLogged(path.join(bundleDir, 'node', 'bin', 'node'), ['worker/dist/index.js'], {
+  supervise(state, 'worker', 'worker', () => spawnLogged(path.join(bundleDir, 'node', 'bin', 'node'), ['worker/dist/index.js'], {
+    source: 'worker',
     cwd: bundleDir,
     env: { ...env, PORT: String(ports.worker) },
-  });
+  }), () => state.stopping);
   await waitForPort(ports.worker);
-  return { postgres, redis, minio, clickhouse, web, worker };
+  return state;
 }
 
 export async function stopServices(state) {
   if (!state) return;
+  state.stopping = true;
   const children = [state.worker, state.web, state.clickhouse, state.minio, state.redis];
   for (const child of children) stopChild(child);
   await Promise.all(children.map((child) => waitForExit(child, 20_000)));

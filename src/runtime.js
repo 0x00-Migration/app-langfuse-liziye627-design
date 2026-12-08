@@ -24,7 +24,13 @@ export async function startRuntime() {
   await extractBundle();
   const secrets = await ensureSecrets();
   state = await startServices(bundleDir, dataDir, secrets, ports);
-  return { ...ports, bundleDir, dataDir };
+  return {
+    ...ports,
+    bundleDir,
+    dataDir,
+    demoKeys: { publicKey: secrets.demoPublicKey, secretKey: secrets.demoSecretKey },
+    admin: { email: secrets.adminEmail, password: secrets.adminPassword },
+  };
 }
 
 export async function stopRuntime() {

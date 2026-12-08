@@ -80,6 +80,10 @@ export async function ensureSecrets() {
     encryptionKey: crypto.randomBytes(32).toString('hex'),
     clickhousePassword: crypto.randomBytes(24).toString('hex'),
     minioSecret: crypto.randomBytes(24).toString('hex'),
+    adminEmail: 'admin@langfuse.local',
+    adminPassword: crypto.randomBytes(18).toString('base64url'),
+    demoPublicKey: `pk-lf-${crypto.randomUUID()}`,
+    demoSecretKey: `sk-lf-${crypto.randomUUID()}`,
   };
   await fs.writeFile(secretsFile, JSON.stringify(secrets, null, 2), { mode: 0o600 });
   return secrets;
