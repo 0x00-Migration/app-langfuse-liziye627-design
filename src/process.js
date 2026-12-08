@@ -53,6 +53,17 @@ export async function waitForHttp(url, timeoutMs = 180_000) {
   throw new Error(`HTTP service did not become ready: ${url}`);
 }
 
+export async function waitForExit(child, timeoutMs = 15_000) {
+  if (!child || child.exitCode !== null) return;
+  await new Promise((resolve) => {
+    const timer = setTimeout(resolve, timeoutMs);
+    child.once('exit', () => {
+      clearTimeout(timer);
+      resolve();
+    });
+  });
+}
+
 export function stopChild(child) {
   if (!child || child.exitCode !== null) return;
   try {

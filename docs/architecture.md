@@ -23,6 +23,8 @@ All mutable state lives under `ACDE_APP_DATA`:
 
 Restarting the app reuses the same data and secrets.
 
+The extracted runtime is tagged with a bundle fingerprint so package updates refresh the web/worker payloads without touching PostgreSQL, ClickHouse, Redis or MinIO data. Bundle parts are limited to 50 MB, request bodies are proxied as streams, and shutdown waits for every child service before stopping PostgreSQL.
+
 ## Network behavior
 
 The gateway listens only through Dopame's backend socket. Every shipped service binds to `127.0.0.1` on a PID-derived port. The public app origin is `http://acde.local`; NextAuth and generated links use the same origin.

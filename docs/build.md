@@ -27,4 +27,4 @@ After extracting those files into a staging directory, run:
 node scripts/assemble-bundle.mjs --source /path/to/staging
 ```
 
-The script creates `assets/langfuse-bundle.tar.gz.part*` in 80 MB parts.
+The script creates `assets/langfuse-bundle.tar.gz.part*` in 50 MB parts to stay below GitHub's recommended per-file limit.

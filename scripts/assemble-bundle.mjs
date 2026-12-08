@@ -12,7 +12,7 @@ if (index === -1 || !args[index + 1]) throw new Error('Missing --source');
 const source = path.resolve(args[index + 1]);
 const assets = path.join(root, 'assets');
 const archive = path.join(assets, 'langfuse-bundle.tar.gz');
-const chunkSize = 80 * 1024 * 1024;
+const chunkSize = 50 * 1024 * 1024;
 
 await fs.mkdir(assets, { recursive: true });
 await fs.rm(archive, { force: true });

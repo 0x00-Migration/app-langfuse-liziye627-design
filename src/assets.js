@@ -26,11 +26,19 @@ async function* concatFiles(files) {
   }
 }
 
+async function bundleFingerprint(files) {
+  const hash = crypto.createHash('sha256');
+  for (const file of files) {
+    const stat = await fs.stat(file);
+    hash.update(path.basename(file));
+    hash.update(String(stat.size));
+    hash.update(String(stat.mtimeMs));
+  }
+  return hash.digest('hex');
+}
+
 export async function extractBundle() {
   const marker = path.join(bundleDir, '.extracted');
-  if (await fs.access(marker).then(() => true, () => false)) return;
-  await fs.rm(bundleDir, { recursive: true, force: true });
-  await fs.mkdir(bundleDir, { recursive: true });
   const entries = await fs.readdir(assetsDir);
   const parts = entries.filter((name) => name.startsWith('langfuse-bundle.tar.gz.part')).sort();
   const files = parts.length > 0
@@ -39,6 +47,10 @@ export async function extractBundle() {
       ? [path.join(assetsDir, 'langfuse-bundle.tar.gz')]
       : [];
   if (files.length === 0) throw new Error('Missing bundled asset: langfuse-bundle');
+  const fingerprint = await bundleFingerprint(files);
+  if (await fs.readFile(marker, 'utf8').then((value) => value.trim() === fingerprint, () => false)) return;
+  await fs.rm(bundleDir, { recursive: true, force: true });
+  await fs.mkdir(bundleDir, { recursive: true });
   await pipeline(Readable.from(concatFiles(files)), zlib.createGunzip(), tar.x({ cwd: bundleDir, strict: true }));
   const executables = [
     'node/bin/node',
@@ -53,7 +65,7 @@ export async function extractBundle() {
   await fs.writeFile(path.join(bundleDir, 'tools', 'prisma'), `#!/bin/sh\nROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)\nexec "$ROOT/node/bin/node" "$ROOT/prisma-cli/prisma/build/index.js" "$@"\n`, { mode: 0o755 });
   const postgresBin = path.join(bundleDir, 'postgres', 'bin');
   for (const entry of await fs.readdir(postgresBin)) await fs.chmod(path.join(postgresBin, entry), 0o755);
-  await fs.writeFile(marker, 'ok\n');
+  await fs.writeFile(marker, `${fingerprint}\n`);
 }
 
 export async function ensureSecrets() {

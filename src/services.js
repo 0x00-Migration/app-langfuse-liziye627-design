@@ -1,6 +1,6 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
-import { run, spawnLogged, stopChild, waitForHttp, waitForPort } from './process.js';
+import { run, spawnLogged, stopChild, waitForExit, waitForHttp, waitForPort } from './process.js';
 
 function libraryPath(bundleDir, ...dirs) {
   return [path.join(bundleDir, ...dirs), process.env.LD_LIBRARY_PATH].filter(Boolean).join(':');
@@ -148,7 +148,7 @@ export async function startServices(bundleDir, dataDir, secrets, ports) {
   const clickhouse = await startClickHouse(bundleDir, dataDir, ports.clickhouseHttp, ports.clickhouseTcp, secrets);
   const env = appEnvironment(bundleDir, dataDir, secrets, ports);
   const web = spawnLogged('sh', ['web/entrypoint.sh', 'node', 'web/server.js'], { cwd: path.join(bundleDir, 'web'), env });
-  await waitForHttp(`http://127.0.0.1:${ports.web}/auth/login`);
+  await waitForHttp(`http://127.0.0.1:${ports.web}/auth/sign-in`);
   const worker = spawnLogged(path.join(bundleDir, 'node', 'bin', 'node'), ['worker/dist/index.js'], {
     cwd: bundleDir,
     env: { ...env, PORT: String(ports.worker) },
@@ -159,7 +159,9 @@ export async function startServices(bundleDir, dataDir, secrets, ports) {
 
 export async function stopServices(state) {
   if (!state) return;
-  for (const child of [state.worker, state.web, state.clickhouse, state.minio, state.redis]) stopChild(child);
+  const children = [state.worker, state.web, state.clickhouse, state.minio, state.redis];
+  for (const child of children) stopChild(child);
+  for (const child of children) await waitForExit(child);
   if (state.postgres?.bin && state.postgres?.data) {
     await run(path.join(state.postgres.bin, 'pg_ctl'), ['-D', state.postgres.data, '-m', 'fast', '-w', 'stop'], {
       env: state.postgres.env,

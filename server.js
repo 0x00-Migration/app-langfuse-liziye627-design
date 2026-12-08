@@ -9,7 +9,6 @@ const runtimePromise = startRuntime().then((value) => {
 }).catch((error) => {
   runtimeError = error instanceof Error ? error.message : String(error);
   console.error('[langfuse] runtime startup failed:', runtimeError);
-  throw error;
 });
 
 process.once('SIGTERM', () => { void stopRuntime().finally(() => process.exit(0)); });
