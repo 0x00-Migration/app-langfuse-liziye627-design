@@ -161,9 +161,17 @@ export async function stopServices(state) {
   if (!state) return;
   const children = [state.worker, state.web, state.clickhouse, state.minio, state.redis];
   for (const child of children) stopChild(child);
-  for (const child of children) await waitForExit(child);
+  await Promise.all(children.map((child) => waitForExit(child, 20_000)));
+  for (const child of children) {
+    if (!child || child.exitCode !== null) continue;
+    try {
+      process.kill(-child.pid, 'SIGKILL');
+    } catch {
+      child.kill('SIGKILL');
+    }
+  }
   if (state.postgres?.bin && state.postgres?.data) {
-    await run(path.join(state.postgres.bin, 'pg_ctl'), ['-D', state.postgres.data, '-m', 'fast', '-w', 'stop'], {
+    await run(path.join(state.postgres.bin, 'pg_ctl'), ['-D', state.postgres.data, '-m', 'fast', '-w', '-t', '10', 'stop'], {
       env: state.postgres.env,
     }).catch(() => {});
   }

@@ -16,7 +16,13 @@ const chunkSize = 50 * 1024 * 1024;
 
 await fs.mkdir(assets, { recursive: true });
 await fs.rm(archive, { force: true });
-await tar.c({ cwd: source, file: archive, gzip: true, portable: true }, ['.']);
+await tar.c({
+  cwd: source,
+  file: archive,
+  gzip: true,
+  portable: true,
+  filter: (file) => !file.endsWith('.map'),
+}, ['.']);
 const entries = (await fs.readdir(assets)).filter((name) => name.startsWith('langfuse-bundle.tar.gz.part'));
 await Promise.all(entries.map((name) => fs.rm(path.join(assets, name), { force: true })));
 const stat = await fs.stat(archive);
