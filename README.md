@@ -69,7 +69,7 @@ Full evidence is in `docs/core-acceptance.md` and `docs/images/`.
 ## Manager AI
 
 - **Operable:** the upstream UI uses named form fields, buttons, links, tables and dialogs; the helper pages use native forms and status regions.
-- **Callable:** `get_status`, `get_project_keys`, `ingest_test_trace`, `list_traces`, `create_prompt_version`, `create_dataset`, `create_dataset_item`, `score_trace` and `open_test_page`.
+- **Callable:** `get_status`, `get_project_keys`, `ingest_test_trace`, `list_traces`, `search_traces`, `create_prompt_version`, `create_dataset`, `create_dataset_item`, `score_trace` and `open_test_page`.
 
 ## AI tools
 

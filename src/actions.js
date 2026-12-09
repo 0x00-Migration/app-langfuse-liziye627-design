@@ -26,6 +26,24 @@ async function langfuseApi(runtime, pathname, options = {}) {
   return text ? JSON.parse(text) : {};
 }
 
+async function searchTraces(runtime, args) {
+  const query = String(args.query || '').trim();
+  if (!query) throw new Error('query is required');
+  const field = ['name', 'input', 'output', 'any'].includes(args.field) ? args.field : 'any';
+  const limit = Math.max(1, Math.min(100, Number(args.limit || 20)));
+  const pathname = field === 'name'
+    ? `/api/public/traces?limit=${limit}&name=${encodeURIComponent(query)}`
+    : `/api/public/traces?limit=${limit}`;
+  const result = await langfuseApi(runtime, pathname);
+  const items = field === 'name'
+    ? result.data
+    : result.data.filter((trace) => {
+      const haystack = field === 'input' ? trace.input : field === 'output' ? trace.output : `${trace.name || ''} ${JSON.stringify(trace.input ?? '')} ${JSON.stringify(trace.output ?? '')}`;
+      return String(haystack).toLowerCase().includes(query.toLowerCase());
+    });
+  return { items, total: items.length, query, field };
+}
+
 async function ingestTestTrace(runtime, args) {
   const name = String(args.name || 'Dopame smoke trace').slice(0, 120);
   const input = String(args.input || 'hello from Dopame');
@@ -69,6 +87,8 @@ export async function runAction(name, args, runtime) {
         const limit = Math.max(1, Math.min(100, Number(args?.limit || 20)));
         return ok(await langfuseApi(runtime, `/api/public/traces?limit=${limit}`));
       }
+      case 'search_traces':
+        return ok(await searchTraces(runtime, args || {}));
       case 'create_prompt_version': {
         if (typeof args?.name !== 'string' || typeof args?.prompt !== 'string') return fail('bad_args', 'name and prompt are required');
         const labels = Array.isArray(args.labels) ? args.labels.filter((label) => typeof label === 'string') : ['production', 'latest'];

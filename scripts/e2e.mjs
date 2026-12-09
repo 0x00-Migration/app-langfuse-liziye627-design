@@ -74,6 +74,10 @@ assert.ok(Array.isArray(traces.data));
 assert.ok(traces.data.some((item) => item.id === trace.traceId || item.traceId === trace.traceId));
 pass('trace listing');
 
+const found = await action('search_traces', { query: trace.name, field: 'name', limit: 20 });
+assert.ok(found.items.some((item) => item.id === trace.traceId || item.traceId === trace.traceId));
+pass('trace search');
+
 const promptName = `e2e-prompt-${suffix}`;
 const prompt1 = await action('create_prompt_version', { name: promptName, prompt: 'first version' });
 const prompt2 = await action('create_prompt_version', { name: promptName, prompt: 'second version' });

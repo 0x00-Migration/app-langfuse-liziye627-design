@@ -45,7 +45,7 @@ export function toolbarScript() {
     for (const [label, href] of [['Test trace','/__test'],['Runtime status','/__status'],['Logs','/__logs'],['Langfuse','/']]) { const a=document.createElement('a'); a.textContent=label; a.href=href; a.style.cssText='display:block;padding:8px 10px;border-radius:8px;color:#e7eaf0;text-decoration:none'; a.onmouseenter=()=>a.style.background='#242c39'; a.onmouseleave=()=>a.style.background='transparent'; menu.appendChild(a); }
     button.onclick=()=>menu.style.display=menu.style.display==='none'?'block':'none'; root.append(button,menu); document.body.appendChild(root);
     import('acde:actions').then(({actions}) => {
-      for (const name of ['get_status','get_project_keys','ingest_test_trace','list_traces','create_prompt_version','create_dataset','create_dataset_item','score_trace']) {
+      for (const name of ['get_status','get_project_keys','ingest_test_trace','list_traces','search_traces','create_prompt_version','create_dataset','create_dataset_item','score_trace']) {
         actions.handle(name, async (args) => {
           const response = await fetch('/__lf/action',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name,args:args||{}})});
           return await response.json();
