@@ -57,7 +57,7 @@ On first start the app creates `admin@langfuse.local` and a `Demo` project. The 
    - Open **Datasets**, create a dataset and add an item, then open a trace and add a score.
    - Expected: the dataset item and trace score are saved and visible.
 
-Full evidence is in `docs/core-acceptance.md` and `docs/images/`.
+Full evidence is in `docs/core-acceptance.md` and `docs/images/`. Quantified delivery, peer comparison, CI runtime evidence and the VM attempt are summarized in `docs/competitive-advantage.md`, `docs/adaptation-audit.md` and `docs/vm-validation.md`.
 
 ## New features
 
