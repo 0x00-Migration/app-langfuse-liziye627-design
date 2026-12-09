@@ -24,7 +24,9 @@ The bundle contains:
 After extracting those files into a staging directory, run:
 
 ```bash
+node scripts/prune-bundle.mjs /path/to/staging
+node scripts/dedupe-bundle.mjs /path/to/staging
 node scripts/assemble-bundle.mjs --source /path/to/staging
 ```
 
-The script creates `assets/langfuse-bundle.tar.gz.part*` in 50 MB parts to stay below GitHub's recommended per-file limit. Browser source maps are excluded because they are not required at runtime.
+Pruning removes compiled test directories, caches, test-only packages and non-Linux Datadog prebuilds. Deduplication hard-links identical large files so the archive stores one copy. The final package is about 515 MB. The script creates `assets/langfuse-bundle.tar.gz.part*` in 50 MB parts to stay below GitHub's recommended per-file limit. Browser source maps are excluded because they are not required at runtime; PostgreSQL template `.map` files are preserved.

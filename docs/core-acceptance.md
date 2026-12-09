@@ -58,6 +58,7 @@ The runtime sets `LANGFUSE_MIGRATION_V4_WRITE_MODE=dual` so the v4 migration UI 
 - Pre-migrated PostgreSQL/ClickHouse template `4.94.0` was used on a fresh data directory; first start skipped migrations and E2E passed.
 - Changing `.template-version` to `0.0.0` triggered `web-migrations` on the next start and restored the marker to `4.94.0`.
 - `/api/dopame/status` reported all startup phases and per-phase timing; E2E passed 11/11 checks.
+- Runtime pruning and hard-link deduplication reduced the backend from 586 MB to 515 MB; a fresh data directory started successfully and E2E passed 11/11 again.
 - Built-in test page: `docs/images/langfuse-test-page.png`
 - Runtime status page: `docs/images/langfuse-status-page.png`
 
