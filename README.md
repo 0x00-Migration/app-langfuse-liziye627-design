@@ -84,6 +84,7 @@ node scripts/guard-deps.mjs
 node scripts/test-proxy.mjs
 acdev check --platform linux
 acdev build
+node scripts/verify-actions.mjs
 ```
 
 Against a running instance:

@@ -10,6 +10,7 @@
     "test:e2e": "node scripts/e2e.mjs",
     "guard": "node scripts/guard-deps.mjs",
     "verify:bundle": "node scripts/verify-bundle.mjs",
+    "verify:actions": "node scripts/verify-actions.mjs",
     "prune:bundle": "node scripts/prune-bundle.mjs",
     "dedupe:bundle": "node scripts/dedupe-bundle.mjs"
   },
