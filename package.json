@@ -11,6 +11,7 @@
     "guard": "node scripts/guard-deps.mjs",
     "verify:bundle": "node scripts/verify-bundle.mjs",
     "verify:actions": "node scripts/verify-actions.mjs",
+    "test:runtime": "bash scripts/ci-runtime.sh",
     "prune:bundle": "node scripts/prune-bundle.mjs",
     "dedupe:bundle": "node scripts/dedupe-bundle.mjs"
   },

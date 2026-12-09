@@ -85,6 +85,7 @@ node scripts/test-proxy.mjs
 acdev check --platform linux
 acdev build
 node scripts/verify-actions.mjs
+bash scripts/ci-runtime.sh
 ```
 
 Against a running instance:
